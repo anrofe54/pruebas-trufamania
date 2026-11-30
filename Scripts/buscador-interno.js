@@ -61,8 +61,9 @@
     }
   }
 
-  function rank(entry, terms, query) {
+  function rank(entry, terms, query, binomial) {
     if (!terms.every(term => entry.terms.has(term))) return 0;
+    if (binomial && ![entry.title, ...entry.text].some(text => findBinomial(text, query))) return 0;
     if (entry.nameKey === query) return 3;
     return terms.every(term => entry.nameWords.includes(term)) ? 2 : 1;
   }
@@ -80,10 +81,7 @@
     return row[second.length];
   }
 
-  function findSuggestion(entries, terms, query) {
-    if (terms.length !== 2 || !terms.every(term => /^\p{L}{1,40}$/u.test(term)) ||
-        entries.some(entry => entry.nameKey === query)) return null;
-
+  function findSuggestion(entries, terms) {
     let best = null;
     let bestScore = Infinity;
     const [genus, epithet] = terms;
@@ -91,6 +89,7 @@
       if (entry.nameWords.length !== 2) continue;
       const [candidateGenus, candidateEpithet] = entry.nameWords;
       let score;
+      if (genus === candidateGenus && epithet === candidateEpithet) continue;
       if (epithet === candidateEpithet) {
         score = editDistance(genus, candidateGenus);
       } else if (genus === candidateGenus) {
@@ -112,11 +111,38 @@
     return text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu);
   }
 
-  function snippet(entry, terms) {
+  function* binomialPairs(text) {
+    let previous;
+    for (const token of wordMatches(text)) {
+      if (previous && /^\s+$/u.test(text.slice(previous.index + previous[0].length, token.index))) {
+        yield {
+          key: normalize(`${previous[0]} ${token[0]}`),
+          start: previous.index,
+          end: token.index + token[0].length
+        };
+      }
+      previous = token;
+    }
+  }
+
+  function findBinomial(text, query) {
+    for (const pair of binomialPairs(text)) {
+      if (pair.key === query) return pair;
+    }
+  }
+
+  function snippet(entry, terms, binomialQuery) {
     let best;
+    let phrase;
     let score = 0;
     for (const passage of entry.passages) {
       if (passage.text === entry.title) continue;
+      if (binomialQuery) {
+        phrase = findBinomial(passage.text, binomialQuery);
+        if (!phrase) continue;
+        best = passage.text;
+        break;
+      }
       const matches = terms.filter(term => passage.terms.includes(term)).length;
       if (matches > score) {
         best = passage.text;
@@ -127,28 +153,23 @@
     const tokens = [...wordMatches(best)];
     const first = tokens.find(token => terms.includes(normalize(token[0])));
     const last = tokens.findLast(token => terms.includes(normalize(token[0])));
-    const start = best.lastIndexOf(" ", Math.max(0, first.index - 55)) + 1;
-    const limit = Math.max(start + 175, Math.min(last.index + last[0].length, start + 220));
+    const start = best.lastIndexOf(" ", Math.max(0, (phrase?.start ?? first.index) - 55)) + 1;
+    const matchEnd = phrase?.end ?? last.index + last[0].length;
+    const limit = Math.max(start + 175, phrase ? matchEnd : Math.min(matchEnd, start + 220));
     const end = best.indexOf(" ", limit);
     return (start ? "…" : "") + best.slice(start, end === -1 ? undefined : end) +
       (end === -1 ? "" : "…");
   }
 
   function appendDescription(parent, description, terms, binomials) {
-    const tokens = [...wordMatches(description)];
     let start = 0;
-    for (let index = 0; index + 1 < tokens.length; index++) {
-      const genus = tokens[index];
-      const epithet = tokens[index + 1];
-      const genusEnd = genus.index + genus[0].length;
-      if (!binomials.has(normalize(`${genus[0]} ${epithet[0]}`)) ||
-          !/^\s+$/u.test(description.slice(genusEnd, epithet.index))) continue;
-      appendHighlighted(parent, description.slice(start, genus.index), terms);
+    for (const pair of binomialPairs(description)) {
+      if (pair.start < start || !binomials.has(pair.key)) continue;
+      appendHighlighted(parent, description.slice(start, pair.start), terms);
       const italic = document.createElement("i");
-      start = epithet.index + epithet[0].length;
-      appendHighlighted(italic, description.slice(genus.index, start), terms);
+      appendHighlighted(italic, description.slice(pair.start, pair.end), terms);
       parent.append(italic);
-      index++;
+      start = pair.end;
     }
     appendHighlighted(parent, description.slice(start), terms);
   }
@@ -191,7 +212,8 @@
   async function search() {
     clearTimeout(timer);
     const id = ++request;
-    const terms = words(input.value);
+    const value = input.value.trim();
+    const terms = words(value);
     const lang = language.value;
     const query = terms.join(" ");
     suggestion.hidden = true;
@@ -203,9 +225,15 @@
     status.textContent = "Cargando resultados…";
 
     try {
-      const entries = (await loadIndex()).filter(entry => entry.lang === lang);
+      const allEntries = await loadIndex();
       if (id !== request) return;
-      const matches = entries.map(entry => ({entry, score: rank(entry, terms, query)}))
+      const entries = allEntries.filter(entry => entry.lang === lang);
+      const binomials = new Set(allEntries.filter(entry => entry.nameWords.length >= 2 && entry.nameWords[1] !== "sp")
+        .map(entry => entry.nameWords.slice(0, 2).join(" ")));
+      const looksBinomial = /^\p{L}[\p{L}\p{M}]{0,39}\s+\p{L}[\p{L}\p{M}]{0,39}$/u.test(value);
+      const binomial = looksBinomial && (binomials.has(query) ||
+        findSuggestion(allEntries, terms));
+      const matches = entries.map(entry => ({entry, score: rank(entry, terms, query, binomial)}))
         .filter(match => match.score)
         .sort((a, b) => b.score - a.score ||
           Number(b.entry.url.pathname === currentPage) - Number(a.entry.url.pathname === currentPage) ||
@@ -214,15 +242,13 @@
       status.textContent = matches.length === 0 ? "No se encontraron resultados." :
         matches.length === 1 ? "1 resultado" : `${matches.length} resultados`;
 
-      const similar = findSuggestion(entries, terms, query);
+      const similar = binomial && !matches.length && findSuggestion(entries, terms);
       if (similar) {
         suggestedName = similar.name;
         alternative.querySelector("i").textContent = suggestedName;
         suggestion.hidden = false;
       }
 
-      const binomials = new Set(entries.filter(entry => entry.nameWords.length >= 2 && entry.nameWords[1] !== "sp")
-        .map(entry => entry.nameWords.slice(0, 2).join(" ")));
       for (const {entry} of matches) {
         const item = document.createElement("li");
         const link = document.createElement("a");
@@ -230,7 +256,7 @@
         link.lang = entry.lang;
         appendTitle(link, entry);
         item.append(link);
-        const excerpt = snippet(entry, terms);
+        const excerpt = snippet(entry, terms, binomial ? query : null);
         if (excerpt) {
           const paragraph = document.createElement("p");
           paragraph.lang = entry.lang;
