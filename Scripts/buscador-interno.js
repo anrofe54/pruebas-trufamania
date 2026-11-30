@@ -1,11 +1,63 @@
 (() => {
   const widget = document.querySelector("#busqueda-interna");
+  if (!widget) return;
+  const pageLanguage = document.documentElement.lang.toLowerCase().split("-")[0] === "en" ? "en" : "es";
+  const ui = pageLanguage === "en" ? {
+    search: "Search",
+    close: "Close search",
+    placeholder: "Search this site",
+    label: "Search Trufamania",
+    language: "Result language",
+    suggestion: "Did you mean",
+    empty: "Enter a search term.",
+    loading: "Loading results…",
+    noResults: "No results found.",
+    count: count => count === 1 ? "1 result" : `${count} results`,
+    error: "Could not load the search index. Press Search to try again."
+  } : {
+    search: "Buscar",
+    close: "Cerrar búsqueda",
+    placeholder: "Buscar en esta web",
+    label: "Buscar en Trufamania",
+    language: "Idioma de las fichas",
+    suggestion: "¿Quisiste decir",
+    empty: "Escribe un término para buscar.",
+    loading: "Cargando resultados…",
+    noResults: "No se encontraron resultados.",
+    count: count => count === 1 ? "1 resultado" : `${count} resultados`,
+    error: "No se pudo cargar el índice. Vuelve a pulsar Buscar."
+  };
+  widget.innerHTML = `
+    <input type="checkbox" id="search-toggle" class="search-toggle" aria-hidden="true">
+    <button type="button" class="search-toggle-label" aria-label="${ui.search}" title="${ui.search}"
+            aria-expanded="false" aria-controls="formulario-busqueda">
+      <span class="icono-lupa" aria-hidden="true"></span>
+    </button>
+    <form class="buscador-web" id="formulario-busqueda" role="search">
+      <button type="button" class="search-close" aria-label="${ui.close}" title="${ui.close}">&#8592;</button>
+      <input type="text" name="q" placeholder="${ui.placeholder}" aria-label="${ui.label}" required>
+      <button type="submit" class="search-submit">${ui.search}</button>
+      <div class="search-results">
+        <label>${ui.language}
+          <select name="lang">
+            <option value="es" lang="es">Castellano</option>
+            <option value="en" lang="en">English</option>
+          </select>
+        </label>
+        <p class="search-status" role="status"></p>
+        <p class="search-suggestion" hidden>${ui.suggestion}
+          <button type="button"><i></i></button>?
+        </p>
+        <ol class="search-list"></ol>
+      </div>
+    </form>`;
   const toggle = widget.querySelector(".search-toggle");
   const openButton = widget.querySelector(".search-toggle-label");
   const form = widget.querySelector("form");
   const closeButton = form.querySelector(".search-close");
   const input = form.elements.q;
   const language = form.elements.lang;
+  language.value = pageLanguage;
   const status = form.querySelector(".search-status");
   const suggestion = form.querySelector(".search-suggestion");
   const alternative = suggestion.querySelector("button");
@@ -30,7 +82,7 @@
 
   function loadIndex() {
     if (!index) {
-      index = fetch(indexUrl).then(response => {
+      index = fetch(indexUrl, {cache: "no-cache"}).then(response => {
         if (!response.ok) throw new Error("Error al cargar el índice");
         return response.json();
       }).then(entries => entries.map(entry => ({
@@ -219,10 +271,10 @@
     suggestion.hidden = true;
     results.replaceChildren();
     if (!terms.length) {
-      status.textContent = "Escribe un término para buscar.";
+      status.textContent = ui.empty;
       return;
     }
-    status.textContent = "Cargando resultados…";
+    status.textContent = ui.loading;
 
     try {
       const allEntries = await loadIndex();
@@ -239,8 +291,7 @@
           Number(b.entry.url.pathname === currentPage) - Number(a.entry.url.pathname === currentPage) ||
           a.entry.title.localeCompare(b.entry.title, lang));
 
-      status.textContent = matches.length === 0 ? "No se encontraron resultados." :
-        matches.length === 1 ? "1 resultado" : `${matches.length} resultados`;
+      status.textContent = matches.length ? ui.count(matches.length) : ui.noResults;
 
       const similar = binomial && !matches.length && findSuggestion(entries, terms);
       if (similar) {
@@ -266,7 +317,7 @@
         results.append(item);
       }
     } catch {
-      if (id === request) status.textContent = "No se pudo cargar el índice. Vuelve a pulsar Buscar.";
+      if (id === request) status.textContent = ui.error;
     }
   }
 

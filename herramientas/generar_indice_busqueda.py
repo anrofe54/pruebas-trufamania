@@ -9,8 +9,11 @@ from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
-BLOCKS = HEADINGS | {"br", "p", "div", "li", "tr", "td", "hr", "blockquote", "table"}
+BLOCKS = HEADINGS | {"main", "br", "p", "div", "li", "tr", "td", "hr", "blockquote", "table"}
 CONTENT_IDS = {"central", "entero", "contenido"}
+SKIP_IDS = {"columnaI", "columnaD", "idiomas", "menu", "pie", "busqueda-interna"}
+SKIP_TAGS = {"header", "nav", "footer"}
+CONTAINERS = {"main", "div"} | SKIP_TAGS
 
 
 class Page(HTMLParser):
@@ -18,6 +21,7 @@ class Page(HTMLParser):
         super().__init__()
         self.language = ""
         self.species = False
+        self.noindex = False
         self.depth = 0
         self.content_depth = 0
         self.skip_depth = 0
@@ -29,7 +33,7 @@ class Page(HTMLParser):
         self.italic = False
 
     def start_section(self, anchor):
-        self.section = {"anchor": anchor, "title": "", "name": "", "title_parts": [], "parts": [], "accessions": set()}
+        self.section = {"anchor": anchor, "title": "", "name": "", "title_parts": [], "parts": [], "captions": [], "accessions": set()}
         self.sections.append(self.section)
 
     def handle_starttag(self, tag, attributes):
@@ -38,11 +42,13 @@ class Page(HTMLParser):
             self.language = attrs.get("lang", "").lower().split("-")[0]
         if tag == "body":
             self.species = "pagina-ficha-especie" in attrs.get("class", "").split()
-        if tag == "div":
+        if tag == "meta" and (attrs.get("name") or "").lower() == "robots":
+            self.noindex |= "noindex" in re.split(r"[,\s]+", (attrs.get("content") or "").lower())
+        if tag in CONTAINERS:
             self.depth += 1
-            if attrs.get("id") in CONTENT_IDS and not self.content_depth:
+            if (tag == "main" or attrs.get("id") in CONTENT_IDS) and not self.content_depth:
                 self.content_depth = self.depth
-            if attrs.get("id") in {"columnaI", "columnaD", "idiomas", "menu", "pie"}:
+            if tag in SKIP_TAGS or attrs.get("id") in SKIP_IDS:
                 self.skip_depth = self.skip_depth or self.depth
         if not self.content_depth or self.skip_depth:
             return
@@ -57,7 +63,12 @@ class Page(HTMLParser):
             self.italic = True
         if tag in BLOCKS:
             self.section["parts"].append("\n")
+        # Las galerías también publican descripciones como títulos de Shadowbox.
+        if tag == "img" and attrs.get("alt"):
+            self.section["captions"].append(attrs["alt"])
         if tag == "a":
+            if "shadowbox" in (attrs.get("rel") or "").lower() and attrs.get("title"):
+                self.section["captions"].append(attrs["title"])
             target = urlsplit(attrs.get("href") or "")
             if target.hostname == "www.ncbi.nlm.nih.gov" and target.path.startswith("/nuccore/"):
                 self.section["accessions"].add(target.path.rstrip("/").rsplit("/", 1)[-1])
@@ -86,7 +97,7 @@ class Page(HTMLParser):
                 self.heading = None
             if tag in {"em", "i"}:
                 self.italic = False
-        if tag == "div":
+        if tag in CONTAINERS:
             if self.depth == self.content_depth:
                 self.content_depth = 0
             if self.depth == self.skip_depth:
@@ -112,12 +123,13 @@ def entries(path):
     page = Page()
     page.feed(path.read_text(encoding="utf-8-sig"))
     page.close()
-    if page.language not in {"es", "en"}:
+    if page.noindex or page.language not in {"es", "en"}:
         return
     url = quote(path.relative_to(ROOT).as_posix())
     for section in page.sections:
         passages = [clean(part) for part in "".join(section["parts"]).split("\n")]
-        passages = [part for part in passages if part]
+        passages.extend(clean(caption) for caption in section["captions"])
+        passages = list(dict.fromkeys(part for part in passages if part))
         if not passages:
             continue
         anchor = section["anchor"]
@@ -134,7 +146,11 @@ def entries(path):
 
 
 def main():
-    pages = sorted(path for path in ROOT.iterdir() if path.suffix.lower() in {".htm", ".html"})
+    pages = sorted(
+        path for path in ROOT.rglob("*")
+        if path.is_file() and path.suffix.lower() in {".htm", ".html"}
+        and not any(part.startswith((".", "_")) for part in path.relative_to(ROOT).parts)
+    )
     index = [entry for page in pages for entry in entries(page)]
     output = ROOT / "Scripts" / "indice-busqueda.json"
     output.write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

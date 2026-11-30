@@ -4,28 +4,32 @@ Web divulgativa sobre trufas y hongos hipogeos, con contenidos en español e ing
 
 ## Buscador interno de Trufamania
 
-La integración piloto está en `Picoas.htm`. La lupa abre un formulario que
-carga `Scripts/indice-busqueda.json` desde el mismo sitio con JavaScript.
-El selector muestra las fichas en castellano o en inglés. Las coincidencias
-por nombre científico aparecen primero. Los enlaces usan el ancla de la ficha
-cuando existe, como `Picoas.htm#fajardoi`.
+La lupa de las páginas en castellano e inglés abre un formulario interno
+con el idioma inicial de cada página. El selector permite buscar fichas en el
+otro idioma. Todas las páginas con lupa usan el mismo JavaScript, CSS e índice.
+Las consultas binomiales reconocidas por el índice exigen género y epíteto
+consecutivos. Las búsquedas generales exigen todas las palabras. Los enlaces
+usan el ancla de la ficha cuando existe, como `Picoas.htm#fajardoi`.
 
 ### Actualizar el índice
 
-Tras editar o añadir una página HTML, ejecuta desde la raíz con Python 3.9 o posterior:
+GitHub Actions regenera el índice al añadir, editar o eliminar archivos
+HTML en `main`. El flujo guarda el JSON solo si cambia. Un commit que
+solo actualiza el JSON queda fuera de los filtros de ejecución. El flujo
+también admite ejecución manual desde Actions.
+
+Para regenerarlo en local, ejecuta desde la raíz con Python 3.9 o posterior:
 
 ```sh
 python3 herramientas/generar_indice_busqueda.py
 ```
 
-Incluye el JSON generado en el mismo commit que los cambios de contenido.
-El generador lee las páginas `.htm` y `.html` de la raíz, toma el idioma de
-`<html lang>` y extrae el texto del área de contenido. Los encabezados con
-`id` marcan fichas o secciones enlazables. En páginas de una sola especie,
-el nombre científico en cursiva del primer encabezado se usa para la
-priorización. El texto de las fichas permite encontrar sinónimos,
-localidades, hospedantes, descripciones, bibliografía y accesiones GenBank.
-El índice también recoge accesiones de enlaces a NCBI Nucleotide.
+El generador recorre los archivos `.htm` y `.html` de la web. Lee las
+páginas con `lang="es"` o `lang="en"` y extrae el texto del área editorial,
+los textos alternativos de imágenes y los pies de foto de Shadowbox.
+Las páginas con `noindex` quedan fuera. Los encabezados con `id` marcan
+las fichas enlazables. El texto y los enlaces a NCBI Nucleotide permiten
+buscar descripciones, localidades, bibliografía y accesiones de GenBank.
 
 ### Probar en local
 

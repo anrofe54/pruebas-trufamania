@@ -1,0 +1,71 @@
+name: Actualizar índice de búsqueda
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.[hH][tT][mM]'
+      - '**.[hH][tT][mM][lL]'
+      - herramientas/generar_indice_busqueda.py
+      - .github/workflows/indice-busqueda.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: indice-busqueda-main
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Regenerar y guardar el índice
+        id: index
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+            python herramientas/generar_indice_busqueda.py
+            git add -- Scripts/indice-busqueda.json
+            if git diff --cached --quiet; then
+              exit 0
+            fi
+            git commit -m "Actualizar índice de búsqueda"
+            if git push origin HEAD:main; then
+              echo 'changed=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Solicitar compilación de GitHub Pages
+        if: steps.index.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # Los commits de GITHUB_TOKEN no activan por sí solos Pages.
+          if config=$(gh api "repos/$GITHUB_REPOSITORY/pages" 2>&1); then
+            if jq -e '
+              .build_type == "legacy" and .source.branch == "main"
+              and ((.cname // "" | ascii_downcase) as $domain
+                | $domain != "trufamania.com" and $domain != "www.trufamania.com")
+            ' <<< "$config" > /dev/null; then
+              gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+            fi
+          elif [[ "$config" != *"HTTP 404"* ]]; then
+            echo "$config" >&2
+            exit 1
+          fi

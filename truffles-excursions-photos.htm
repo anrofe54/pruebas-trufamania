@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="estilos-generales.css" type="text/css" media="all">
+<link rel="stylesheet" href="Scripts/buscador-interno.css?v=2">
+<script src="Scripts/buscador-interno.js?v=4" defer></script>
 <title>Truffle excursions photos | Trufamania</title>
 <meta name="description" content="Photos from truffle excursions, including Tuber melanosporum, Tuber magnatum, Mattirolomyces terfezioides and other hypogeous fungi.">
 
@@ -22,18 +24,7 @@ Shadowbox.init({language: "en" });
 <div id="cabecera">
     <div id="cabecera-titulo">TRUFAMANIA</div>
     <div id="cabecera-subtitulo">Pasion por la trufa</div>
-<div class="busqueda-desplegable">
-  <input type="checkbox" id="search-toggle" class="search-toggle">
-  <label for="search-toggle" class="search-toggle-label" title="Search">
-    <span class="icono-lupa"></span>
-  </label>
-  <form class="buscador-web" action="https://www.google.com/search" method="get">
-    <label for="search-toggle" class="search-close" title="Close">&#8592;</label>
-    <input type="hidden" name="sitesearch" value="trufamania.com">
-    <input type="text" name="q" value="" placeholder="Search this site" title="Search in Trufamania">
-    <input type="submit" value="Search" title="Search">
-  </form>
-</div>
+<div class="busqueda-desplegable" id="busqueda-interna" hidden></div>
 <label for="nav-toggle" class="nav-toggle-label"><span></span><span></span><span></span></label>
 </div>
 		 <div id="navegacion">
