@@ -86,3 +86,17 @@
   text-indent: 0;
   color: inherit;
 }
+
+#busqueda-interna .search-suggestion {
+  margin: 8px 0 0;
+}
+
+#busqueda-interna .search-suggestion button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

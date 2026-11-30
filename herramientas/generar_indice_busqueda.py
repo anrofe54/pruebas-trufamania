@@ -2,6 +2,7 @@
 """Genera el índice estático de Trufamania a partir del contenido HTML."""
 
 import json
+import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -25,11 +26,10 @@ class Page(HTMLParser):
         self.start_section(None)
         self.heading = None
         self.heading_text = []
-        self.name_text = []
         self.italic = False
 
     def start_section(self, anchor):
-        self.section = {"anchor": anchor, "title": "", "name": "", "parts": [], "accessions": set()}
+        self.section = {"anchor": anchor, "title": "", "name": "", "title_parts": [], "parts": [], "accessions": set()}
         self.sections.append(self.section)
 
     def handle_starttag(self, tag, attributes):
@@ -53,7 +53,6 @@ class Page(HTMLParser):
                 self.start_section(attrs["id"])
             self.heading = tag
             self.heading_text = []
-            self.name_text = []
         if tag in {"em", "i"}:
             self.italic = True
         if tag in BLOCKS:
@@ -71,10 +70,19 @@ class Page(HTMLParser):
                 self.section["parts"].append("\n")
             if tag == self.heading:
                 if not self.section["title"]:
-                    title = clean("".join(self.heading_text))
+                    title = clean("".join(text for text, _ in self.heading_text))
                     self.section["title"] = title
                     if self.species:
-                        self.section["name"] = title if self.section["anchor"] else clean("".join(self.name_text))
+                        self.section["title_parts"] = self.heading_text
+                        name_parts = []
+                        for text, italic in self.heading_text:
+                            if italic:
+                                name_parts.append(text)
+                            elif name_parts:
+                                rank = re.search(r"\b(var\.|forma|sp\. aff\.)\s*$", text)
+                                if rank:
+                                    name_parts.append(rank[1])
+                        self.section["name"] = clean(" ".join(name_parts))
                 self.heading = None
             if tag in {"em", "i"}:
                 self.italic = False
@@ -89,9 +97,11 @@ class Page(HTMLParser):
         if self.content_depth and not self.skip_depth and not self.raw_tag:
             self.section["parts"].append(data.replace("\n", " "))
             if self.heading:
-                self.heading_text.append(data)
-                if self.italic:
-                    self.name_text.append(data)
+                if self.heading_text and self.heading_text[-1][1] == self.italic:
+                    previous, italic = self.heading_text[-1]
+                    self.heading_text[-1] = (previous + data, italic)
+                else:
+                    self.heading_text.append((data, self.italic))
 
 
 def clean(text):
@@ -117,6 +127,7 @@ def entries(path):
             "lang": page.language,
             "title": title,
             "name": section["name"],
+            **({"titleParts": section["title_parts"]} if section["title_parts"] else {}),
             "text": passages,
             "accessions": sorted(section["accessions"]),
         }
