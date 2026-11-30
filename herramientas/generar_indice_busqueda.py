@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Genera el índice estático de Trufamania a partir del contenido HTML."""
+
+import json
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import quote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+BLOCKS = HEADINGS | {"br", "p", "div", "li", "tr", "td", "hr", "blockquote", "table"}
+CONTENT_IDS = {"central", "entero", "contenido"}
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.language = ""
+        self.species = False
+        self.depth = 0
+        self.content_depth = 0
+        self.skip_depth = 0
+        self.raw_tag = None
+        self.sections = []
+        self.start_section(None)
+        self.heading = None
+        self.heading_text = []
+        self.name_text = []
+        self.italic = False
+
+    def start_section(self, anchor):
+        self.section = {"anchor": anchor, "title": "", "name": "", "parts": [], "accessions": set()}
+        self.sections.append(self.section)
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        if tag == "html":
+            self.language = attrs.get("lang", "").lower().split("-")[0]
+        if tag == "body":
+            self.species = "pagina-ficha-especie" in attrs.get("class", "").split()
+        if tag == "div":
+            self.depth += 1
+            if attrs.get("id") in CONTENT_IDS and not self.content_depth:
+                self.content_depth = self.depth
+            if attrs.get("id") in {"columnaI", "columnaD", "idiomas", "menu", "pie"}:
+                self.skip_depth = self.skip_depth or self.depth
+        if not self.content_depth or self.skip_depth:
+            return
+        if tag in {"script", "style"}:
+            self.raw_tag = tag
+        if tag in HEADINGS:
+            if attrs.get("id"):
+                self.start_section(attrs["id"])
+            self.heading = tag
+            self.heading_text = []
+            self.name_text = []
+        if tag in {"em", "i"}:
+            self.italic = True
+        if tag in BLOCKS:
+            self.section["parts"].append("\n")
+        if tag == "a":
+            target = urlsplit(attrs.get("href") or "")
+            if target.hostname == "www.ncbi.nlm.nih.gov" and target.path.startswith("/nuccore/"):
+                self.section["accessions"].add(target.path.rstrip("/").rsplit("/", 1)[-1])
+
+    def handle_endtag(self, tag):
+        if tag == self.raw_tag:
+            self.raw_tag = None
+        if self.content_depth and not self.skip_depth:
+            if tag in BLOCKS:
+                self.section["parts"].append("\n")
+            if tag == self.heading:
+                if not self.section["title"]:
+                    title = clean("".join(self.heading_text))
+                    self.section["title"] = title
+                    if self.species:
+                        self.section["name"] = title if self.section["anchor"] else clean("".join(self.name_text))
+                self.heading = None
+            if tag in {"em", "i"}:
+                self.italic = False
+        if tag == "div":
+            if self.depth == self.content_depth:
+                self.content_depth = 0
+            if self.depth == self.skip_depth:
+                self.skip_depth = 0
+            self.depth -= 1
+
+    def handle_data(self, data):
+        if self.content_depth and not self.skip_depth and not self.raw_tag:
+            self.section["parts"].append(data.replace("\n", " "))
+            if self.heading:
+                self.heading_text.append(data)
+                if self.italic:
+                    self.name_text.append(data)
+
+
+def clean(text):
+    return " ".join(text.split())
+
+
+def entries(path):
+    page = Page()
+    page.feed(path.read_text(encoding="utf-8-sig"))
+    page.close()
+    if page.language not in {"es", "en"}:
+        return
+    url = quote(path.relative_to(ROOT).as_posix())
+    for section in page.sections:
+        passages = [clean(part) for part in "".join(section["parts"]).split("\n")]
+        passages = [part for part in passages if part]
+        if not passages:
+            continue
+        anchor = section["anchor"]
+        title = section["title"] or path.stem.removesuffix(" English")
+        yield {
+            "url": f"{url}#{quote(anchor)}" if anchor else url,
+            "lang": page.language,
+            "title": title,
+            "name": section["name"],
+            "text": passages,
+            "accessions": sorted(section["accessions"]),
+        }
+
+
+def main():
+    pages = sorted(path for path in ROOT.iterdir() if path.suffix.lower() in {".htm", ".html"})
+    index = [entry for page in pages for entry in entries(page)]
+    output = ROOT / "Scripts" / "indice-busqueda.json"
+    output.write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"{len(index)} entradas en {output.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
