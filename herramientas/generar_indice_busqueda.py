@@ -21,7 +21,6 @@ class Page(HTMLParser):
         super().__init__()
         self.language = ""
         self.species = False
-        self.noindex = False
         self.depth = 0
         self.content_depth = 0
         self.skip_depth = 0
@@ -42,8 +41,6 @@ class Page(HTMLParser):
             self.language = attrs.get("lang", "").lower().split("-")[0]
         if tag == "body":
             self.species = "pagina-ficha-especie" in attrs.get("class", "").split()
-        if tag == "meta" and (attrs.get("name") or "").lower() == "robots":
-            self.noindex |= "noindex" in re.split(r"[,\s]+", (attrs.get("content") or "").lower())
         if tag in CONTAINERS:
             self.depth += 1
             if (tag == "main" or attrs.get("id") in CONTENT_IDS) and not self.content_depth:
@@ -123,7 +120,8 @@ def entries(path):
     page = Page()
     page.feed(path.read_text(encoding="utf-8-sig"))
     page.close()
-    if page.noindex or page.language not in {"es", "en"}:
+    # La etiqueta robots controla buscadores externos, no el buscador de la web.
+    if path.relative_to(ROOT).as_posix() in {"404.html", "edisclaimer.htm"} or page.language not in {"es", "en"}:
         return
     url = quote(path.relative_to(ROOT).as_posix())
     for section in page.sections:
