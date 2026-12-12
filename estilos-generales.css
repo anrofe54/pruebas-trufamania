@@ -3762,7 +3762,7 @@ img {
   }
 }
 
-/* Evitar particiÃ³n de palabras en textos de contenido en mÃ³vil */
+/* Evitar la partición de palabras en el contenido y la portada en móvil */
 @media screen and (max-width: 768px) {
   #central p,
   #central li,
@@ -3787,16 +3787,7 @@ img {
   #entero h3,
   #entero h4,
   #entero h5,
-  #entero h6 {
-    -webkit-hyphens: none !important;
-    -ms-hyphens: none !important;
-    hyphens: none !important;
-    word-break: normal !important;
-    overflow-wrap: normal !important;
-  }
-}
-/* Evitar particiÃ³n de palabras en la portada mÃ³vil */
-@media screen and (max-width: 768px) {
+  #entero h6,
   .pagina-portada .contenido-portada,
   .pagina-portada .contenido-portada p,
   .pagina-portada .entradilla,
