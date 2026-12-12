@@ -1638,17 +1638,6 @@ img {
   background: rgba(47, 92, 72, 0.07);
 }
 
-@media screen and (max-width: 600px) {
-  .tabla-composicion-datos th:first-child,
-  .tabla-composicion-datos td:first-child {
-    width: 66%;
-  }
-  .tabla-composicion-datos th:last-child,
-  .tabla-composicion-datos td:last-child {
-    width: 34%;
-  }
-}
-
 @media screen and (max-width: 768px) {
   .pagina-divulgativa #central div[style*="display:flex"],
   .pagina-divulgativa #central div.fila-fotos,
