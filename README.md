@@ -27,9 +27,18 @@ python3 herramientas/generar_indice_busqueda.py
 El generador recorre los archivos `.htm` y `.html` de la web. Lee las
 páginas con `lang="es"` o `lang="en"` y extrae el texto del área editorial,
 los textos alternativos de imágenes y los pies de foto de Shadowbox.
-Las páginas con `noindex` quedan fuera. Los encabezados con `id` marcan
-las fichas enlazables. El texto y los enlaces a NCBI Nucleotide permiten
-buscar descripciones, localidades, bibliografía y accesiones de GenBank.
+Los encabezados con `id` marcan las fichas enlazables. El texto y los enlaces
+a NCBI Nucleotide permiten buscar descripciones, localidades, bibliografía
+y accesiones de GenBank.
+
+En esta copia de pruebas, la etiqueta `noindex` pide a Google y a otros
+buscadores externos que no indexen las páginas. No afecta a la lupa: el
+generador excluye expresamente `404.html` y `edisclaimer.htm`, no las páginas
+por llevar `noindex`.
+
+El buscador actual usa el índice local `Scripts/indice-busqueda.json`. Para
+actualizarlo, usa el generador indicado arriba; no hace falta insertar un
+formulario de Google.
 
 ### Probar en local
 
