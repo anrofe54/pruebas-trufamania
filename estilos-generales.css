@@ -4071,7 +4071,6 @@ table.tabla-autor img,
   background: transparent !important;
   box-shadow: none !important;
 }
-table.tabla-autor-doble,
 #central table.tabla-autor-doble {
   display: table !important;
   border: none !important;
@@ -4085,8 +4084,6 @@ table.tabla-autor-doble,
   box-shadow: none !important;
 }
 
-table.tabla-autor-doble tr,
-table.tabla-autor-doble td,
 #central table.tabla-autor-doble tr,
 #central table.tabla-autor-doble td {
   border: none !important;
@@ -4100,25 +4097,21 @@ table.tabla-autor-doble td,
   box-shadow: none !important;
 }
 
-table.tabla-autor-doble .autor-datos,
 #central table.tabla-autor-doble .autor-datos {
   padding-right: 28px !important;
 }
 
 @media screen and (max-width: 600px) {
-  table.tabla-autor-doble,
   #central table.tabla-autor-doble {
     display: block !important;
     width: 100% !important;
   }
 
-  table.tabla-autor-doble tbody,
   #central table.tabla-autor-doble tbody {
     display: block !important;
   }
 
   /* El Ãºnico tr se convierte en grid 2x2: foto|datos / foto|datos */
-  table.tabla-autor-doble tr,
   #central table.tabla-autor-doble tr {
     display: grid !important;
     grid-template-columns: auto 1fr !important;
@@ -4128,7 +4121,6 @@ table.tabla-autor-doble .autor-datos,
   }
 
   /* Foto Encarna: celda (1,1) */
-  table.tabla-autor-doble td.autor-foto:nth-child(1),
   #central table.tabla-autor-doble td.autor-foto:nth-child(1) {
     grid-column: 1 !important;
     grid-row: 1 !important;
@@ -4136,7 +4128,6 @@ table.tabla-autor-doble .autor-datos,
   }
 
   /* Datos Encarna: celda (1,2) */
-  table.tabla-autor-doble td.autor-datos:nth-child(2),
   #central table.tabla-autor-doble td.autor-datos:nth-child(2) {
     grid-column: 2 !important;
     grid-row: 1 !important;
@@ -4145,7 +4136,6 @@ table.tabla-autor-doble .autor-datos,
   }
 
   /* Foto Antonio: celda (2,1) */
-  table.tabla-autor-doble td.autor-foto:nth-child(3),
   #central table.tabla-autor-doble td.autor-foto:nth-child(3) {
     grid-column: 1 !important;
     grid-row: 2 !important;
@@ -4153,7 +4143,6 @@ table.tabla-autor-doble .autor-datos,
   }
 
   /* Datos Antonio: celda (2,2) */
-  table.tabla-autor-doble td.autor-datos:nth-child(4),
   #central table.tabla-autor-doble td.autor-datos:nth-child(4) {
     grid-column: 2 !important;
     grid-row: 2 !important;
@@ -4161,7 +4150,6 @@ table.tabla-autor-doble .autor-datos,
     align-self: center !important;
   }
 
-  table.tabla-autor-doble .autor-foto img,
   #central table.tabla-autor-doble .autor-foto img {
     width: 70px !important;
     height: 70px !important;
