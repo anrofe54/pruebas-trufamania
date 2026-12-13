@@ -44,6 +44,30 @@ git diff
 
 Si falla `--check`, detente: no fuerces el parche. Los cambios siguen siendo locales. Las fichas nuevas se trasladan aparte: conserva `noindex` en Pruebas y Alcaraz y no lo añadas en la web oficial.
 
+## Pie de página
+
+El año, el correo y los textos en español e inglés se mantienen en
+[`fragmentos/pie-pagina.json`](../fragmentos/pie-pagina.json). El pie se escribe
+en el HTML, así que sigue visible sin JavaScript. No se toca el pie especial
+del aviso legal ni las dos páginas sin pie (la redirección y la verificación de Google).
+
+Después de editar el fichero, ejecuta desde la raíz de Pruebas:
+
+```bash
+python herramientas/aplicar_pie_pagina.py
+```
+
+Si la lista es la que esperabas, aplica y revisa los cambios:
+
+```bash
+python herramientas/aplicar_pie_pagina.py --apply && git diff --check
+git diff
+```
+
+Esto modifica solo el texto dentro del pie de los HTML locales. No publica
+nada. Al trasladar un cambio a Alcaraz o a la oficial, lleva solo el pie,
+no la página completa, para respetar el `noindex` de cada copia.
+
 ## Buscador interno
 
 [`generar_indice_busqueda.py`](generar_indice_busqueda.py) actualiza el índice de la lupa; no interviene en los menús. Su funcionamiento se explica en el [README general](../README.md).
