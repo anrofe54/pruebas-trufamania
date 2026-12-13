@@ -4419,3 +4419,11 @@ table.tabla-autor-doble .autor-datos,
 .pagina-divulgativa.pagina-new-species .lista-citas {
   hyphens: none;
 }
+
+/* Fotos grandes de Terfezia claveryi (ES/EN). */
+#contenido .imagen-grande-claveryi img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
