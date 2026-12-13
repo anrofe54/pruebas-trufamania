@@ -1648,11 +1648,6 @@ img {
     width: 100%;
   }
 
-  .pagina-divulgativa #central div.fila-fotos > a img {
-    width: 100%;
-    max-width: 100% !important;
-  }
-
   .pagina-divulgativa #central > a,
   .pagina-terfezias #central > a {
     display: block;
