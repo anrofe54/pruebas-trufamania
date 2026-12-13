@@ -1527,9 +1527,7 @@ img {
   }
 }
 
-.pagina-terfezias #central div[style*="display:flex"] a,
 .pagina-terfezias #central div.fila-fotos a,
-.pagina-terfezias #central div[style*="display:flex"] img,
 .pagina-terfezias #central div.fila-fotos img {
   flex: 1 1 0;
   min-width: 0;
@@ -1639,27 +1637,18 @@ img {
 }
 
 @media screen and (max-width: 768px) {
-  .pagina-divulgativa #central div[style*="display:flex"],
-  .pagina-divulgativa #central div.fila-fotos,
-  .pagina-terfezias #central div[style*="display:flex"],
-  .pagina-terfezias #central div.fila-fotos {
+  .pagina-divulgativa #central div.fila-fotos {
     flex-direction: column;
     gap: 8px;
   }
 
-  .pagina-divulgativa #central div[style*="display:flex"] > a,
-  .pagina-divulgativa #central div.fila-fotos > a,
-  .pagina-terfezias #central div[style*="display:flex"] > a,
-  .pagina-terfezias #central div.fila-fotos > a {
+  .pagina-divulgativa #central div.fila-fotos > a {
     display: block;
     max-width: 100% !important;
     width: 100%;
   }
 
-  .pagina-divulgativa #central div[style*="display:flex"] > a img,
-  .pagina-divulgativa #central div.fila-fotos > a img,
-  .pagina-terfezias #central div[style*="display:flex"] > a img,
-  .pagina-terfezias #central div.fila-fotos > a img {
+  .pagina-divulgativa #central div.fila-fotos > a img {
     width: 100%;
     max-width: 100% !important;
   }
@@ -3163,21 +3152,16 @@ img {
   margin: 8px 0 12px;
 }
 
-.pagina-divulgativa #central div[style*="display:flex"],
-.pagina-divulgativa #central div.fila-fotos,
-.pagina-terfezias #central div[style*="display:flex"],
-.pagina-terfezias #central div.fila-fotos {
+.pagina-divulgativa #central div.fila-fotos {
   align-items: flex-start;
 }
 
-.pagina-divulgativa #central div[style*="display:flex"] > a,
 .pagina-divulgativa #central div.fila-fotos > a {
   flex: 1 1 0;
   min-width: 0;
   max-width: none !important;
 }
 
-.pagina-divulgativa #central div[style*="display:flex"] > a img,
 .pagina-divulgativa #central div.fila-fotos > a img {
   width: 100%;
   height: auto !important;
@@ -3949,10 +3933,7 @@ img {
 @media screen and (max-width: 768px) {
 
   /* 1. Evitar que las imÃ¡genes apiladas se recorten horizontalmente */
-  .pagina-divulgativa #central div[style*="display:flex"] > a img,
-  .pagina-divulgativa #central div.fila-fotos > a img,
-  .pagina-terfezias #central div[style*="display:flex"] > a img,
-  .pagina-terfezias #central div.fila-fotos > a img {
+  .pagina-divulgativa #central div.fila-fotos > a img {
     width: 100% !important;
     height: auto !important;
     object-fit: unset !important;
@@ -4191,10 +4172,7 @@ table.tabla-autor-doble .autor-datos,
 }
 
 /* Anular margin de móvil en imágenes dentro de pares flex */
-.pagina-divulgativa #central div[style*="display:flex"] img,
-.pagina-divulgativa #central div.fila-fotos img,
-.pagina-terfezias #central div[style*="display:flex"] img,
-.pagina-terfezias #central div.fila-fotos img {
+.pagina-divulgativa #central div.fila-fotos img {
   margin: 0 !important;
 }
 /* Espaciado regular en gastronomia-trufas */
@@ -4227,7 +4205,6 @@ table.tabla-autor-doble .autor-datos,
   height: auto;
 }
 
-.pagina-gastronomia #central > div[style*="display:flex"],
 .pagina-gastronomia #central > div.fila-fotos {
   margin: 1.25em 0 !important;
 }
